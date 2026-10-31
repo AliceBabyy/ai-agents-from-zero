@@ -22,15 +22,19 @@ content = (
     "然而，其也面临依赖高质量知识库、可能的响应延迟、较高的维护成本以及数据隐私等挑战。"
 )
 
-# 2. 分割器：块大小 100 字符，重叠 30 字符，长度按 len（字符数）计算
+# 2. 分割器：创建分割器，并设置好分割器参数
+# 创建一个分割器，RecursiveCharacterTextSplitter是通用首选分割器，该分割器优先保持较大的语义单位
 text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=100, chunk_overlap=30, length_function=len
-)
+    chunk_size=100, # 每个块的最大长度，这里定为100个字符
+    chunk_overlap=30, # 相邻两个块之间重叠字符数量（是为了防止出现把完整语义切开的情况），这里定为30个
+    length_function=len # 用什么方式计算长度，这里使用默认的len：按字符数算（中文一个字算1，英文一个字母算1）
+) # 参数设置组合起来就是：每个块最大长度为100个字符，两个块之间可重叠30字符
 
-# 3. 先切成字符串列表
+# 3. 调用分割器的split_text方法，先切成字符串列表
 splitter_texts = text_splitter.split_text(content)
+# 输入是个字符串，输出就是切好的字符串列表
 
-# 4. 再转成 Document 列表（便于后续与向量库、检索器对接）
+# 4. 调用分割器的create_documents方法，将字符串列表转成 Document 列表（便于后续与向量库、检索器对接）
 splitter_documents = text_splitter.create_documents(splitter_texts)
 
 print(f"原始文本大小：{len(content)}")

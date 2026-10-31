@@ -18,9 +18,9 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_unstructured import UnstructuredLoader
 
 # 1. 加载文档得到 Document 列表
-document_path = Path(__file__).resolve().with_name("rag.txt")
-loader = UnstructuredLoader(document_path)
-documents = loader.load()
+document_path = Path(__file__).resolve().with_name("rag.txt") # 拿到文件路径
+loader = UnstructuredLoader(document_path) # 调用文档加载器，创建一个其对象
+documents = loader.load() # 调用加载器的load()方法，返回一个Document列表
 
 # 2. 同一套分割参数：块 100 字符，重叠 30
 text_splitter = RecursiveCharacterTextSplitter(
@@ -29,6 +29,8 @@ text_splitter = RecursiveCharacterTextSplitter(
 
 # 3. 直接对 Document 列表分割，返回更小的 Document 列表（不能改用 split_text：入参是 Document 列表，且需保留 metadata）
 splitter_documents = text_splitter.split_documents(documents)
+# split_documents跟之前有所不同，这是直接对Document列表进行分割，返回更小的Document列表
+# 之前用的split_text是对字符串进行切割
 
 print(f"分割文档数量：{len(splitter_documents)}")
 for splitter_document in splitter_documents:

@@ -63,7 +63,7 @@ loader = Docx2txtLoader(document_path)
 documents = loader.load()
 
 # 2. 分割（此处用 CharacterTextSplitter 便于快速跑通；真实项目里更常见的通用首选是 RecursiveCharacterTextSplitter）
-text_splitter = CharacterTextSplitter(
+text_splitter = CharacterTextSplitter( # CharacterTextSplitter是按指定分隔符切割
     chunk_size=1000, chunk_overlap=0, length_function=len
 )
 texts = text_splitter.split_documents(documents)
@@ -77,12 +77,26 @@ vector_store = Redis.from_documents(
     redis_url="redis://localhost:26379",
     index_name="my_index3",
 )
+# 最终返回的vector_store是一个向量库实例对象，包含常用方法如下：
+# 1. 查：similarity_search(query, k=4)，作用是相似度检索
+# 2. 把向量库包装成检索器：as_retriever(search_kwargs={"k": 2})，方便放进LCEL链使用
 
 # 4. 检索器：按相似度取前 k 条作为 context
-retriever = vector_store.as_retriever(search_kwargs={"k": 2})
+retriever = vector_store.as_retriever(search_kwargs={"k": 2}) # 检索最相似的2条
+# retriever 是 Runnable，所以可以直接调用invoke方法，接收一个用户问题，调用后返回检索到的document列表
 
 # 5. LCEL 链：输入 question → context 由 retriever 查得，question 直通 → 拼 prompt → 调 llm
 rag_chain = {"context": retriever, "question": RunnablePassthrough()} | prompt | llm
+# 在 LCEL 里，会把整个字典包装秤一个RunnableParallel，所以包装好就是这样子：
+# RunnableParallel({
+#     "context": retriever,
+#     "question": RunnablePassthrough(),
+# })
+# 假如调用rag_chain("x")，那么x会分别被传给 retriever 和 RunnablePassthrough，效果上相当于：
+# context = retriever.invoke(user_input)
+# question = RunnablePassthrough().invoke(user_input)
+# RunnablePassthrough()就是起到一个穿透效果，把用户问题原样保留下来
+# 调用链后，处理好的字典会把值传給prompt进行拼接，最终传给llm
 
 # 6. 提问并打印答案（有 RAG：从知识库检索）；未接输出解析器时，聊天模型返回的是 AIMessage，正文通常通过 .content 读取
 question = "00000和A0001分别是什么意思"
