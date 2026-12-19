@@ -37,7 +37,7 @@ subgraph = subgraph_builder.compile()
 
 # --- 父图：节点即子图 ---
 builder = StateGraph(DiliState)
-builder.add_node("subgraph_node", subgraph)
+builder.add_node("subgraph_node", subgraph) # 直接把编译好的子图当成节点
 builder.add_edge(START, "subgraph_node")
 builder.add_edge("subgraph_node", END)
 

@@ -68,6 +68,7 @@ def main():
     print("初始状态：", initial_state)
 
     # 父图执行时会进入子图；sub_message 不会出现在父图最终 dict（ParentState 无此键）
+    # 父图的输出最终状态，只包含父图有的状态（含父子公共状态），不包含子图状态
     final_state = parent_graph.invoke(initial_state)
     print("\n执行后最终状态：", final_state)
 

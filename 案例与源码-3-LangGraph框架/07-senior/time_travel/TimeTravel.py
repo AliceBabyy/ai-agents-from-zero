@@ -28,7 +28,7 @@ class StoryState(TypedDict):
     plot: NotRequired[str]
     ending: NotRequired[str]
 
-
+# 节点1：填状态1
 def create_character(state: StoryState):
     """创建故事角色（模拟 LLM 节点）。"""
     print("执行节点: create_character")
@@ -37,7 +37,7 @@ def create_character(state: StoryState):
     print(f"创建的角色: {mock_character}")
     return {"character": mock_character}
 
-
+# 节点2：填状态2
 def set_setting(state: StoryState):
     """设置故事背景。"""
     print("执行节点: set_setting")
@@ -46,7 +46,7 @@ def set_setting(state: StoryState):
     print(f"设置的背景: {mock_setting}")
     return {"setting": mock_setting}
 
-
+# 节点3：先获取状态1和状态2，状态3里面包含了状态1和状态2；填状态3
 def develop_plot(state: StoryState):
     """发展故事情节。"""
     print("执行节点: develop_plot")
@@ -57,7 +57,7 @@ def develop_plot(state: StoryState):
     print(f"发展的剧情: {mock_plot}")
     return {"plot": mock_plot}
 
-
+# 节点4：先获取状态3，新建状态4，状态4中包含状态3；填状态4
 def write_ending(state: StoryState):
     """编写故事结局。"""
     print("执行节点: write_ending")
@@ -84,6 +84,7 @@ def main():
     workflow.add_edge("develop_plot", "write_ending")
     workflow.add_edge("write_ending", END)
 
+    # graph就是这个编译好的图，后面想获取图相关的东西，就是调graph相关的函数
     graph = workflow.compile(checkpointer=InMemorySaver())
 
     print("1. 生成第一个故事...")
@@ -93,7 +94,9 @@ def main():
         }
     }
 
+    # 第一个故事，这是第一次调用图，状态从空开始。会直接跑完整个图
     story1 = graph.invoke({}, config1)
+    # 图按照设计好的节点和边跑，会直接跑完，最后story1得到的是一个字典，含4个状态的键值对
     print(f"角色: {story1['character']}")
     print(f"背景: {story1['setting']}")
     print(f"剧情: {story1['plot']}")
@@ -101,6 +104,10 @@ def main():
     print("话痨猫-图书馆-发光书-魔法亮")
     print()
 
+
+    # 获取图的历史状态，存储到变量 states1 中。
+    # state1是一个列表，每个列表元素都是一个StateSnapshot对象（所以是嵌套的），也就是状态快照
+    # 调图的历史状态，当前状态在最新节点，获取历史状态这个调用过程类似于遍历；api默认遍历顺序是从最新到最前面的，所以输出是倒序
     print("2. 查看第一个故事的历史状态...")
     states1 = list(graph.get_state_history(config1))
 
@@ -115,18 +122,26 @@ def main():
     print("3. 从中间状态恢复执行，创建第二个故事...")
 
     # 索引需与 get_state_history 顺序一致；states1[2] 对应 create_character 执行后的快照（请以本地打印为准调整）
+    # 先获取第二个状态。（状态0：无；状态1：character；状态2：setting；状态3：develop_plot，也就是next）
     character_state = states1[2]
     print(f"选中的状态: {character_state.next}")
     print(f"选中的状态值: {character_state.values}")
 
+    # .update_state 作用是就着旧检查点为父，创建一个新检查点（所以后面说是开新分支，而不是覆盖）
+    # 获取：某个检查点的状态快照的配置config+想更新的状态值
+    # 返回：指向新检查点的新config；后续：用该新配置重新调用图
     new_config = graph.update_state(
-        character_state.config,
-        values={"character": "一只会飞的龙"},
+        # character_state.config 是获取该检查点checkpoint的历史快照 StateSnapshot对象，里面包含这个检查点的id和其他快照信息
+        character_state.config, # 检查点的状态快照
+        values={"character": "一只会飞的龙"}, # 新的状态键值对
     )
     print(f"新配置: {new_config}")
     print()
 
     print("4. 从新检查点恢复执行，生成第二个故事...")
+    # 新检查点把第二个状态值给改了，这个检查点相当于从第二个状态开始，开了个新分叉，所以继续执行会从这个新节点开始
+    # 传参输入为none，表示不注入新输入；new_config里的checkpoint_id决定从哪个检查点开始执行
+    # 合起来就表示，从第二个检查点指定的节点开始执行，不注入新的输入内容。
     story2 = graph.invoke(None, new_config)
     print(f"新角色: {story2['character']}")
     print(f"背景: {story2['setting']}")

@@ -44,7 +44,10 @@ def node(state: State):
 
 def main():
     graph = (
-        StateGraph(state_schema=State).add_node(node).add_edge(START, "node").compile()
+        StateGraph(state_schema=State)
+        .add_node(node)
+        .add_edge(START, "node")
+        .compile()
     )
 
     inputs = {"query": "帮我生成一个200字的小学生作文，主题为我的一天"}

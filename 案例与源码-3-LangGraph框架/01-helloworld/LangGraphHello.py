@@ -35,19 +35,19 @@ def add_emoji(helloState: HelloState) -> dict:
 
 
 # 3. 构建图 Graph：初始化 StateGraph，添加节点与边
-graph = StateGraph(HelloState)
-graph.add_node("greeting", greet)
+graph = StateGraph(HelloState) # StateGraph是图构建器
+graph.add_node("greeting", greet) # 注册节点
 graph.add_node("add_emoji", add_emoji)
 graph.add_edge(START, "greeting")
 graph.add_edge("greeting", "add_emoji")
 graph.add_edge("add_emoji", END)
-
+# start和end是常量哨兵，表示图中虚拟节点的出入口
 
 # 4. 编译图，得到可执行的 app
 app = graph.compile()
 
 # 5. 运行：invoke 只接收一个核心参数——初始状态字典
-result = app.invoke({"name": "z3"})
+result = app.invoke({"name": "z3"}) #
 print(result)
 print(result["greeting"])
 
